@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <style>
+    :root {
+      --paper: #FAF9F6;
+      --surface: #FFFFFF;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --border: #D6D3D1;
+      --accent: #15803D;
+      --accent-hover: #166534;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --ok-bg: #F0FDF4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.5rem; margin: 0; letter-spacing: -0.02em; }
+    .tagline { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }
+    .mode-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .alert {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+    }
+    .alert.error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .alert.ok { border-color: var(--accent); background: var(--ok-bg); color: var(--accent-hover); }
+    .post-row {
+      border-top: 1px solid var(--border);
+      padding: 14px 0;
+    }
+    .post-row:first-child { border-top: none; padding-top: 4px; }
+    .post-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .post-title { font-weight: 700; font-size: 1.05rem; margin: 0 0 6px; }
+    .post-title a { color: var(--ink); text-decoration: underline; }
+    .post-body { margin: 0 0 10px; white-space: pre-wrap; }
+    .empty { color: var(--muted); padding: 12px 0; margin: 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>{{ title }}</h1>
+        <p class="tagline">Every cell deserves a model.</p>
+      </div>
+      @if(inSheetModal)
+        <span class="mode-pill">Sheet Modal UI</span>
+      @else
+        <span class="mode-pill">Web App View</span>
+      @endif
+    </header>
+
+    @if(!hasTable)
+      <div class="alert error" role="alert">
+        The <code>posts</code> sheet tab does not exist yet. Run <strong>Lascript &gt; Migrate</strong> from the spreadsheet menu first.
+      </div>
+    @endif
+
+    <div id="status-banner" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <section class="card" aria-labelledby="form-heading">
+      <h2 id="form-heading">Create Post</h2>
+      <form id="post-form" novalidate>
+        <input type="hidden" id="post-id" value="">
+        <label for="title">Title (3 to 120 chars)</label>
+        <input id="title" name="title" type="text" required placeholder="Spreadsheet as a Database">
+
+        <label for="author">Author Email</label>
+        <input id="author" name="author" type="email" required placeholder="ada@example.com">
+
+        <label for="body">Body (min 5 chars)</label>
+        <textarea id="body" name="body" required placeholder="Write something worth storing in Row 2..."></textarea>
+
+        <div class="actions">
+          <button type="submit" id="submit-btn" class="primary">Save Post</button>
+          <button type="button" id="cancel-edit-btn" class="hidden">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="list-heading">
+      <h2 id="list-heading">Posts</h2>
+      <div id="loading-state" class="empty hidden">Loading posts...</div>
+      <div id="posts-container">
+        @if(posts.length == 0)
+          <p class="empty">No posts yet. Create the first row above.</p>
+        @else
+          @foreach(posts as post)
+            <article class="post-row" data-id="{{ post.id }}">
+              <div class="post-meta">#{{ post.id }} by {{ post.author }}</div>
+              <h3 class="post-title">
+                @if(inSheetModal)
+                  {{ post.title }}
+                @else
+                  <a href="{{ baseUrl }}/ui/posts/{{ post.id }}">{{ post.title }}</a>
+                @endif
+              </h3>
+              <p class="post-body">{{ post.body }}</p>
+              <div class="actions">
+                <button type="button" class="edit-btn" data-id="{{ post.id }}" data-title="{{ post.title }}" data-author="{{ post.author }}" data-body="{{ post.body }}">Edit</button>
+                <button type="button" class="danger delete-btn" data-id="{{ post.id }}">Delete</button>
+              </div>
+            </article>
+          @endforeach
+        @endif
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var IN_SHEET_MODAL = "{{ inSheetModal }}" === "true";
+      var BASE_URL = "{{ baseUrl }}";
+
+      var form = document.getElementById("post-form");
+      var heading = document.getElementById("form-heading");
+      var postIdInput = document.getElementById("post-id");
+      var titleInput = document.getElementById("title");
+      var authorInput = document.getElementById("author");
+      var bodyInput = document.getElementById("body");
+      var submitBtn = document.getElementById("submit-btn");
+      var cancelBtn = document.getElementById("cancel-edit-btn");
+      var banner = document.getElementById("status-banner");
+      var loadingEl = document.getElementById("loading-state");
+      var container = document.getElementById("posts-container");
+
+      function showBanner(type, text) {
+        banner.className = "alert " + type;
+        banner.textContent = text;
+        banner.classList.remove("hidden");
+      }
+
+      function clearBanner() {
+        banner.classList.add("hidden");
+        banner.textContent = "";
+      }
+
+      function formatErrorPayload(res) {
+        if (res && res.errors) {
+          var parts = [];
+          Object.keys(res.errors).forEach(function (field) {
+            parts.push(res.errors[field].join(" "));
+          });
+          return "422 Validation Error: " + parts.join(" ");
+        }
+        return (res && res.message) ? res.message : "Request failed.";
+      }
+
+      function escapeText(str) {
+        var div = document.createElement("div");
+        div.textContent = str == null ? "" : String(str);
+        return div.innerHTML;
+      }
+
+      function renderPosts(posts) {
+        if (!posts || posts.length === 0) {
+          container.innerHTML = '<p class="empty">No posts yet. Create the first row above.</p>';
+          return;
+        }
+        var html = posts.map(function (post) {
+          var titleHtml = IN_SHEET_MODAL
+            ? escapeText(post.title)
+            : '<a href="' + escapeText(BASE_URL) + '/ui/posts/' + escapeText(post.id) + '">' + escapeText(post.title) + '</a>';
+          return (
+            '<article class="post-row" data-id="' + escapeText(post.id) + '">' +
+            '  <div class="post-meta">#' + escapeText(post.id) + ' by ' + escapeText(post.author) + '</div>' +
+            '  <h3 class="post-title">' + titleHtml + '</h3>' +
+            '  <p class="post-body">' + escapeText(post.body) + '</p>' +
+            '  <div class="actions">' +
+            '    <button type="button" class="edit-btn" data-id="' + escapeText(post.id) + '" data-title="' + escapeText(post.title) + '" data-author="' + escapeText(post.author) + '" data-body="' + escapeText(post.body) + '">Edit</button>' +
+            '    <button type="button" class="danger delete-btn" data-id="' + escapeText(post.id) + '">Delete</button>' +
+            '  </div>' +
+            '</article>'
+          );
+        }).join("");
+        container.innerHTML = html;
+      }
+
+      function resetForm() {
+        postIdInput.value = "";
+        form.reset();
+        heading.textContent = "Create Post";
+        submitBtn.textContent = "Save Post";
+        cancelBtn.classList.add("hidden");
+      }
+
+      function setBusy(busy) {
+        submitBtn.disabled = busy;
+        loadingEl.classList.toggle("hidden", !busy);
+      }
+
+      function refreshList() {
+        setBusy(true);
+        if (IN_SHEET_MODAL && typeof google !== "undefined" && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function (res) {
+              setBusy(false);
+              renderPosts((res && res.data) || []);
+            })
+            .withFailureHandler(function (err) {
+              setBusy(false);
+              showBanner("error", err && err.message ? err.message : "Failed to load posts.");
+            })
+            .sheetUiListPosts();
+          return;
+        }
+
+        fetch(BASE_URL + "/posts")
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            setBusy(false);
+            renderPosts((res && res.data) || []);
+          })
+          .catch(function (err) {
+            setBusy(false);
+            showBanner("error", err && err.message ? err.message : "Failed to load posts.");
+          });
+      }
+
+      function handleActionResult(res, successMsg) {
+        setBusy(false);
+        if (!res || res.status >= 400) {
+          showBanner("error", formatErrorPayload(res));
+          return;
+        }
+        resetForm();
+        showBanner("ok", successMsg);
+        refreshList();
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        clearBanner();
+        var editId = postIdInput.value.trim();
+        var payload = {
+          title: titleInput.value,
+          author: authorInput.value,
+          body: bodyInput.value
+        };
+
+        setBusy(true);
+        if (IN_SHEET_MODAL && typeof google !== "undefined" && google.script && google.script.run) {
+          var runner = google.script.run
+            .withSuccessHandler(function (res) {
+              handleActionResult(res, editId ? "Post updated." : "Post created.");
+            })
+            .withFailureHandler(function (err) {
+              setBusy(false);
+              showBanner("error", err && err.message ? err.message : "Save failed.");
+            });
+          if (editId) {
+            runner.sheetUiUpdatePost(editId, payload);
+          } else {
+            runner.sheetUiCreatePost(payload);
+          }
+          return;
+        }
+
+        var url = editId ? (BASE_URL + "/posts/" + encodeURIComponent(editId)) : (BASE_URL + "/posts");
+        var bodyPayload = editId ? Object.assign({ _method: "PUT" }, payload) : payload;
+
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(bodyPayload)
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            handleActionResult(res, editId ? "Post updated." : "Post created.");
+          })
+          .catch(function (err) {
+            setBusy(false);
+            showBanner("error", err && err.message ? err.message : "Network error.");
+          });
+      });
+
+      cancelBtn.addEventListener("click", function () {
+        resetForm();
+        clearBanner();
+      });
+
+      container.addEventListener("click", function (event) {
+        var target = event.target;
+        if (!target || target.tagName !== "BUTTON") return;
+        var id = target.getAttribute("data-id");
+        if (!id) return;
+
+        if (target.classList.contains("edit-btn")) {
+          postIdInput.value = id;
+          titleInput.value = target.getAttribute("data-title") || "";
+          authorInput.value = target.getAttribute("data-author") || "";
+          bodyInput.value = target.getAttribute("data-body") || "";
+          heading.textContent = "Edit Post #" + id;
+          submitBtn.textContent = "Update Post";
+          cancelBtn.classList.remove("hidden");
+          titleInput.focus();
+          return;
+        }
+
+        if (target.classList.contains("delete-btn")) {
+          clearBanner();
+          setBusy(true);
+          if (IN_SHEET_MODAL && typeof google !== "undefined" && google.script && google.script.run) {
+            google.script.run
+              .withSuccessHandler(function (res) {
+                handleActionResult(res, "Post #" + id + " deleted.");
+              })
+              .withFailureHandler(function (err) {
+                setBusy(false);
+                showBanner("error", err && err.message ? err.message : "Delete failed.");
+              })
+              .sheetUiDeletePost(id);
+            return;
+          }
+
+          fetch(BASE_URL + "/posts/" + encodeURIComponent(id), {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ _method: "DELETE" })
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+              handleActionResult(res, "Post #" + id + " deleted.");
+            })
+            .catch(function (err) {
+              setBusy(false);
+              showBanner("error", err && err.message ? err.message : "Delete failed.");
+            });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
